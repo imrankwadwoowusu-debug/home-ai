@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090b10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Justine — Estate AI</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <style>
+    :root {
+      --bg: #080a0f;
+      --glass: rgba(255, 255, 255, 0.06);
+      --glass-strong: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f3f6fc;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-2: #a855f7;
+      --ok: #34d399;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(96, 165, 250, 0.18), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.18), transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(244, 114, 182, 0.12), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      padding: env(safe-area-inset-top, 16px) 16px env(safe-area-inset-bottom, 16px);
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-top: 10px;
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 12px var(--ok);
+    }
+    .brand h1 { font-size: 1rem; font-weight: 650; letter-spacing: 0.02em; }
+    .brand span { font-size: 0.75rem; color: var(--muted); display: block; }
+
+    .icon-btn {
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    /* Core Orb */
+    .orb-card {
+      padding: 24px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .orb {
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #93c5fd, #6366f1 55%, #1e1b4b 90%);
+      box-shadow: 0 0 38px rgba(99, 102, 241, 0.55), inset 0 0 22px rgba(255, 255, 255, 0.35);
+      animation: breathe 4s ease-in-out infinite;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .orb.listening {
+      animation: pulse 1s ease-in-out infinite;
+      box-shadow: 0 0 52px rgba(244, 114, 182, 0.8), inset 0 0 24px rgba(255, 255, 255, 0.5);
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1.06); }
+      50% { transform: scale(1.16); }
+    }
+
+    .status-text {
+      font-size: 0.95rem;
+      line-height: 1.45;
+      color: var(--text);
+      min-height: 2.8em;
+    }
+
+    /* Smart Room Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .tile {
+      padding: 14px;
+      border-radius: 20px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .tile.active {
+      background: rgba(96, 165, 250, 0.16);
+      border-color: rgba(96, 165, 250, 0.5);
+    }
+
+    .tile .label { font-size: 0.75rem; color: var(--muted); }
+    .tile .val { font-size: 0.95rem; font-weight: 600; margin-top: 4px; }
+
+    /* Chat Log */
+    .feed {
+      flex: 1;
+      min-height: 170px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      max-width: 86%;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: rgba(96, 165, 250, 0.24);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+    }
+    .msg.ai {
+      align-self: flex-start;
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+    }
+    .msg.sys {
+      align-self: center;
+      font-size: 0.75rem;
+      color: var(--ok);
+      background: rgba(52, 211, 153, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+    }
+
+    /* Input Bar */
+    .composer {
+      display: flex;
+      gap: 8px;
+      padding: 8px;
+    }
+    .composer input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-size: 0.95rem;
+      padding: 8px 10px;
+    }
+    .composer button {
+      border: none;
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+    .composer .mic-btn {
+      background: var(--glass-strong);
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="glass">
+      <div class="brand">
+        <span class="dot"></span>
+        <div>
+          <h1>JUSTINE OS</h1>
+          <span>Mayhew Estate Core • Online</span>
+        </div>
+      </div>
+      <button class="icon-btn" id="voiceToggle" title="Toggle spoken voice">Voice: ON</button>
+    </header>
+
+    <section class="glass orb-card">
+      <div class="orb" id="orb" title="Tap to speak"></div>
+      <p class="status-text" id="headline">Tap the core to speak, or command the house below.</p>
+    </section>
+
+    <section class="grid">
+      <button class="tile active" id="tile-lounge" onclick="quickCommand('toggle lounge lights')">
+        <div class="label">MAIN LOUNGE</div>
+        <div class="val" id="state-lounge">Lights: ON</div>
+      </button>
+      <button class="tile" id="tile-audio" onclick="quickCommand('play ambient synthwave')">
+        <div class="label">ESTATE AUDIO</div>
+        <div class="val" id="state-audio">Standby</div>
+      </button>
+      <button class="tile active" id="tile-perimeter" onclick="quickCommand('room status')">
+        <div class="label">SECURITY</div>
+        <div class="val" id="state-security">Armed • Nominal</div>
+      </button>
+      <button class="tile" id="tile-party" onclick="quickCommand('party mode')">
+        <div class="label">SCENE</div>
+        <div class="val" id="state-scene">Standard</div>
+      </button>
+    </section>
+
+    <section class="glass feed" id="feed">
+      <div class="msg ai">Welcome back. Try not to break anything expensive today.</div>
+    </section>
+
+    <form class="glass composer" id="form">
+      <button type="button" class="mic-btn" id="micBtn" aria-label="Voice input">Mic</button>
+      <input id="input" type="text" placeholder="Ask Justine (e.g., dim lounge lights)..." autocomplete="off" />
+      <button type="submit">Send</button>
+    </form>
+  </main>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    const state = {
+      loungeLights: true,
+      track: "Standby",
+      scene: "Standard",
+      voiceEnabled: true,
+    };
+
+    const feed = document.getElementById("feed");
+    const headline = document.getElementById("headline");
+    const orb = document.getElementById("orb");
+    const input = document.getElementById("input");
+    const voiceToggle = document.getElementById("voiceToggle");
+
+    voiceToggle.addEventListener("click", () => {
+      state.voiceEnabled = !state.voiceEnabled;
+      voiceToggle.textContent = `Voice: ${state.voiceEnabled ? "ON" : "OFF"}`;
+      if (!state.voiceEnabled && "speechSynthesis" in window) speechSynthesis.cancel();
+    });
+
+    function speak(text) {
+      if (!state.voiceEnabled || !("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.03;
+      utter.pitch = 1.05;
+      speechSynthesis.speak(utter);
+    }
+
+    function addMsg(text, role) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function syncUI() {
+      const loungeTile = document.getElementById("tile-lounge");
+      loungeTile.classList.toggle("active", state.loungeLights);
+      document.getElementById("state-lounge").textContent = `Lights: ${state.loungeLights ? "ON" : "OFF"}`;
+      document.getElementById("state-audio").textContent = state.track;
+      document.getElementById("tile-audio").classList.toggle("active", state.track !== "Standby");
+      document.getElementById("state-scene").textContent = state.scene;
+      document.getElementById("tile-party").classList.toggle("active", state.scene !== "Standard");
+    }
+
+    function processCommand(raw) {
+      const text = raw.toLowerCase().trim();
+      let sysLog = null;
+      let reply = "";
+
+      if (text.includes("light")) {
+        if (text.includes("off") || text.includes("dim")) state.loungeLights = false;
+        else if (text.includes("on")) state.loungeLights = true;
+        else state.loungeLights = !state.loungeLights;
+        sysLog = `[LIGHTS] Main lounge set to ${state.loungeLights ? "ON" : "OFF"}.`;
+        reply = state.loungeLights
+          ? "Lounge lights restored. My optical sensors appreciate the clarity."
+          : "Dimming the lounge. Setting the mood, I see.";
+      } else if (text.includes("play") || text.includes("music") || text.includes("song")) {
+        const cleaned = raw.replace(/^(play|put on|queue)\s+/i, "").trim();
+        state.track = cleaned || "Ambient Synthwave";
+        sysLog = `[AUDIO] Streaming '${state.track}' across estate speakers.`;
+        reply = `Queuing '${state.track}'. Bold musical taste, as always.`;
+      } else if (text.includes("party")) {
+        state.loungeLights = false;
+        state.track = "Silicon Valley Bass Mix";
+        state.scene = "Party Mode";
+        sysLog = "[SCENE] Party Mode engaged: lights dimmed, bass boosted.";
+        reply = "Party mode activated. Please keep drinks away from the server rack.";
+      } else if (text.includes("status") || text.includes("security") || text.includes("report")) {
+        const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        sysLog = `[STATUS] ${time} • Perimeter secure • Core temp 34°C.`;
+        reply = `It is ${time}. Perimeter is nominal and zero intruders have breached the driveway.`;
+      } else {
+        reply = "I heard you, though I'm far more useful when you ask me to control lights, queue music, trigger party mode, or run a status check.";
+      }
+
+      syncUI();
+      if (sysLog) addMsg(sysLog, "sys");
+      addMsg(reply, "ai");
+      headline.textContent = reply;
+      speak(reply);
+    }
+
+    function quickCommand(cmd) {
+      addMsg(cmd, "user");
+      processCommand(cmd);
+    }
+
+    document.getElementById("form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = "";
+      addMsg(val, "user");
+      processCommand(val);
+    });
+
+    // Voice Recognition (Web Speech API)
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    function startListening() {
+      if (!SpeechRec) {
+        const msg = "Voice input isn't supported in this browser—type your command below.";
+        headline.textContent = msg;
+        return;
+      }
+      const rec = new SpeechRec();
+      rec.lang = "en-US";
+      orb.classList.add("listening");
+      headline.textContent = "Listening...";
+      rec.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        addMsg(transcript, "user");
+        processCommand(transcript);
+      };
+      rec.onerror = () => {
+        headline.textContent = "Didn't catch that. Tap the orb to try again.";
+      };
+      rec.onend = () => orb.classList.remove("listening");
+      rec.start();
+    }
+
+    orb.addEventListener("click", startListening);
+    document.getElementById("micBtn").addEventListener("click", startListening);
+  </script>
+</body>
+</html>
